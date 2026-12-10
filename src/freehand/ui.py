@@ -209,10 +209,21 @@ def context_share(agent: Agent) -> float | None:
     return min(1.0, used / window) if window and used else None
 
 
+def performance_text(agent: Agent) -> str:
+    p = agent.meta.get("performance") or {}
+    parts = []
+    for key, label in (("generation_tps", "gen"), ("prefill_tps", "prefill")):
+        if p.get(key):
+            parts.append(f"{label} {p[key]:.1f} tok/s")
+    if not p.get("generation_tps") and p.get("request_tps"):
+        parts.append(f"request {p['request_tps']:.1f} tok/s")
+    return " · ".join(parts)
+
+
 def footer_parts(agent: Agent) -> tuple[str, str]:
     """The footer around its context bar: model and effort before it, cost after."""
     m, cfg = agent.meta, agent.cfg
-    after = []
+    after = [performance_text(agent)] if performance_text(agent) else []
     if cost_text(agent, long=False) and m.get("cost_usd", 0) >= 0.01:
         after.append(cost_text(agent, long=False))
     return f"{cfg.get('model')} · {cfg.get('reasoning_effort')}", " · ".join(after)
@@ -2378,6 +2389,8 @@ class Interactive:
         grid.add_row("Account", plan_text(self.agent))
         grid.add_row("Credentials", " · ".join(self.credentials()) or Text("none: /login", style="warn"))
         grid.add_row("Context", f"{used:,} tokens" + (f" of {window:,} ({100 * used / window:.0f}%)" if window else ""))
+        if performance_text(self.agent):
+            grid.add_row("Last model call", performance_text(self.agent))
         grid.add_row("This session", f"model calls {m['model_calls']} · tool calls {m['tool_calls']} · context edits "
                                      f"{m['transcript_edits']}")
         grid.add_row("Tokens", f"in {m['input_tokens']:,}{cached} · out {m['output_tokens']:,}" +
@@ -3173,6 +3186,9 @@ def _fetch_models(cfg: dict[str, Any]) -> list[str]:
                                                 f"(or set ${cfg.get('api_key_env')}).")
         return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider, timeout=5)]
     can_list = key or provider == "openai-chat" or cfg.get("auth") == "none"
+    from urllib.parse import urlparse
+    if can_list and urlparse(str(cfg.get("api_base") or "")).hostname in ("localhost", "127.0.0.1", "::1"):
+        return [m["slug"] for m in session.refresh_models(key, cfg["api_base"], provider, timeout=5)]
     return [m["slug"] for m in auth.list_models(key, cfg["api_base"])] if can_list else []
 
 
