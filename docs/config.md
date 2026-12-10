@@ -418,6 +418,9 @@ still take precedence. If discovery fails, the current limit remains in use. Clo
 Model-list discovery keeps endpoint-specific metadata so the same model ID on two servers can have different limits.
 
 The terminal footer and `/status`, and the web composer footer, show the last ordinary model call's performance.
+The terminal context meter also shows exact `used/window` token counts next to its percentage. After a context
+edit, estimated usage is prefixed with `≈`; before the first usage report it shows `?/window`. On narrow terminals
+the bar and additional metrics yield space to the token counts before the counts themselves are hidden.
 When a Chat Completions server supplies `timings`, generation and prefill rates use the server's compute timings.
 Prefill counts only new prompt tokens (`prompt_n - cached_n`). Both JSON replies and final SSE chunks are supported.
 If server generation timings are absent, `request N tok/s` means output tokens divided by the entire request time,

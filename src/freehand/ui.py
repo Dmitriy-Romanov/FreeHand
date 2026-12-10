@@ -1491,6 +1491,15 @@ class Interactive:
         head, tail = footer_parts(self.agent)
         return head, self.context_level(), tail
 
+    def footer_context(self) -> str:
+        window = self.agent.cfg.get("context_window")
+        if not window:
+            return ""
+        used = self.agent.meta.get("last_context_tokens") or 0
+        if self.context_estimate and self.context_estimate[1] == used:
+            return f"≈{round(self.context_estimate[0] * window)}/{window}"
+        return f"{used}/{window}" if used else f"?/{window}"
+
     def interrupt(self) -> None:
         if self.busy:
             self.stopping = True
